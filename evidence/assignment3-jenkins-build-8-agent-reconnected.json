@@ -1,0 +1,35 @@
+{
+  "repository": "MahaIshaq04/devops-lab-mid",
+  "branch": "main",
+  "commit_sha": "4e2e2e7d2acc81849b1d147838116b422701abf3",
+  "pipeline_run_id": "8",
+  "run_attempt": "1",
+  "execution_timestamp": "2026-12-16T19:02:07.586348+00:00",
+  "tests": [
+    {
+      "name": "tests.test_portal.PortalTests.test_invalid_url_is_rejected_and_not_saved",
+      "result": "passed",
+      "failure_message": null
+    },
+    {
+      "name": "tests.test_portal.PortalTests.test_missing_registration_is_rejected",
+      "result": "passed",
+      "failure_message": null
+    },
+    {
+      "name": "tests.test_portal.PortalTests.test_valid_submission_is_saved_and_listed",
+      "result": "passed",
+      "failure_message": null
+    }
+  ],
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "skipped": 0,
+  "overall_status": "passed",
+  "job_name": "fa23-bai-037-assignment-pipeline",
+  "build_number": "8",
+  "agent_name": "fa23-bai-037-linux",
+  "build_url": "http://localhost:8080/job/fa23-bai-037-assignment-pipeline/8/",
+  "workspace": "/home/jenkins/agent/workspace/fa23-bai-037-assignment-pipeline"
+}
