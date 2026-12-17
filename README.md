@@ -114,12 +114,11 @@ generate, archive, and send the actual JSON test report. The optional
 provided for a controlled fail/pass demonstration; the next clean checkout restores the
 committed source. Do not use the parameter for normal builds.
 
-**Current local setup:** the assignment files are intentionally uncommitted and unpushed, as
-requested. The live Jenkins job therefore uses an inline copy of the current root `Jenkinsfile`
-and explicitly checks out `main` from the repository URL above; its SCM polling trigger is
-configured and verified. After publishing these local project changes yourself, switch the job
-to **Pipeline script from SCM** with the repository URL, branch `*/main`, and script path
-`Jenkinsfile` so Jenkins loads the file directly from GitHub.
+**Current local setup:** the Assignment 3 implementation is on `main` and Jenkins SCM polling
+has been configured. Separate revisions have been used to demonstrate a passing build, a real
+URL-validation defect and failed build, and the corrected passing build. Jenkins build 9 received
+a report with 2 passed and 1 failed test; Jenkins build 10 received a corrected report with 3
+passed tests.
 
 Reports include individual test results and counts plus repository, revision, job name, build
 number, Agent name, build URL, workspace, timestamp, and final status. Jenkins artifacts are
