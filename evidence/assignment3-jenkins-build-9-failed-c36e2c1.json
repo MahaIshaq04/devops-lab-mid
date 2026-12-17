@@ -1,0 +1,35 @@
+{
+  "repository": "MahaIshaq04/devops-lab-mid",
+  "branch": "main",
+  "commit_sha": "c36e2c1558ed7c1e9bce6187c6e1816ed45243eb",
+  "pipeline_run_id": "9",
+  "run_attempt": "1",
+  "job_name": "fa23-bai-037-assignment-pipeline",
+  "build_number": "9",
+  "agent_name": "fa23-bai-037-linux",
+  "build_url": "http://localhost:8080/job/fa23-bai-037-assignment-pipeline/9/",
+  "workspace": "/home/jenkins/agent/workspace/fa23-bai-037-assignment-pipeline",
+  "execution_timestamp": "2026-12-17T07:03:47.980405+00:00",
+  "tests": [
+    {
+      "name": "tests.test_portal.PortalTests.test_invalid_url_is_rejected_and_not_saved",
+      "result": "passed",
+      "failure_message": null
+    },
+    {
+      "name": "tests.test_portal.PortalTests.test_missing_registration_is_rejected",
+      "result": "passed",
+      "failure_message": null
+    },
+    {
+      "name": "tests.test_portal.PortalTests.test_valid_submission_is_saved_and_listed",
+      "result": "failed",
+      "failure_message": "Traceback (most recent call last):\n  File \"/home/jenkins/agent/workspace/fa23-bai-037-assignment-pipeline/tests/test_portal.py\", line 42, in test_valid_submission_is_saved_and_listed\n    self.assertEqual(status, 201)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\nAssertionError: 400 != 201\n"
+    }
+  ],
+  "total": 3,
+  "passed": 2,
+  "failed": 1,
+  "skipped": 0,
+  "overall_status": "failed"
+}
