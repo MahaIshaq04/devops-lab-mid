@@ -1,73 +1,172 @@
-# DevOps Lab Mid — assignment submission portal
+# CSC418 Assignment 3 — Jenkins Controller/Agent
 
-**Student:** Maha Ishaq  
-**Registration number:** fa23-bai-037  
-**Repository:** https://github.com/MahaIshaq04/devops-lab-mid
+**Student:** Maha Ishaq
+**Registration number:** `FA23-BAI-037`
+**GitHub repository:** https://github.com/MahaIshaq04/devops-lab-mid
 
-Python 3.10+ is required. No external Python packages are needed. The portal stores submissions persistently in SQLite.
+This project reuses the Midterm assignment submission portal, tests, and local report receiver.
+The Jenkins pipeline is the CI workflow for Assignment 3; the legacy GitHub Actions workflow is
+manual-only and remains for Midterm compatibility.
 
-## Run locally
+## Application and tests
+
+The portal accepts a student name, registration number, assignment title, and HTTP/HTTPS
+submission URL. Valid submissions are stored in SQLite and listed in the page.
+
+Run locally with Python 3.10 or later:
 
 ```powershell
 python app.py
 ```
 
-Open http://127.0.0.1:8000. Enter name, registration number, assignment title and an HTTP/HTTPS submission link. Saved submissions appear below the form. The API validates requests independently of browser validation. `DATABASE` and `PORT` optionally configure the database path and port.
-
-## Execute tests
+Open http://127.0.0.1:8000. Run the integration tests and generate an actual test report:
 
 ```powershell
 python scripts/run_tests.py
 ```
 
-The runner executes HTTP integration tests against temporary SQLite databases. It covers valid submissions saved and listed, missing registration rejected, and invalid links rejected without saving. It writes `test-report.json`, containing repository, branch, SHA, run ID, UTC timestamp, individual outcomes and failure messages, totals and overall status. Failure returns exit code 1, causing CI to fail.
+The tests cover successful save/listing, missing registration number, and rejected invalid URLs.
+`test-report.json` records per-test outcomes, counts, failure messages, commit, timestamp, and
+Jenkins job/build/node fields when invoked by Jenkins. The runner exits non-zero if any test
+fails.
 
-## Start the local receiver
+## Docker Controller, Agent, and portal
 
-In a separate PowerShell terminal, leave this running:
+Docker Desktop with its Linux/WSL2 engine is required. Start the components:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Jenkins is available at http://localhost:8080; the portal is at http://localhost:8000.
+The Controller and SSH Agent run in separate containers. Jenkins Configuration as Code sets the
+Controller's built-in executor count to zero and defines one Agent executor on node/label
+`fa23-bai-037-linux`. The Agent workspace is mounted separately from Jenkins home.
+
+The Jenkins admin password is read from `%USERPROFILE%\.jenkins-secrets\jenkins-admin.env`.
+The existing Agent private key is mounted read-only from
+`%USERPROFILE%\.jenkins-secrets\fa23-bai-037-agent-key`. These files are outside the OneDrive
+workspace and are not tracked; `/secrets/` is also excluded by `.gitignore`.
+
+Assignment-specific resource names:
+
+| Resource | Name |
+|---|---|
+| Controller container | `fa23-bai-037-jenkins-controller` |
+| Agent container | `fa23-bai-037-jenkins-agent` |
+| Agent node and label | `fa23-bai-037-linux` |
+| Pipeline job | `fa23-bai-037-assignment-pipeline` |
+| Controller volume | `fa23-bai-037-jenkins-home` |
+| Agent workspace volume | `fa23-bai-037-agent-workspace` |
+| Docker network | `fa23-bai-037-jenkins-network` |
+
+CPU and memory caps are configured in `docker-compose.yml` (Controller: 2 CPUs/2 GiB;
+Agent: 1 CPU/1 GiB). Show current utilization in PowerShell:
+
+```powershell
+docker stats fa23-bai-037-jenkins-controller fa23-bai-037-jenkins-agent
+docker inspect --format '{{.Name}} CPU-nanocpus={{.HostConfig.NanoCpus}} memory-bytes={{.HostConfig.Memory}}' fa23-bai-037-jenkins-controller fa23-bai-037-jenkins-agent
+docker volume ls --filter name=fa23-bai-037
+```
+
+To stop and restart only the Agent for the queue demonstration, keep Jenkins home and all
+volumes intact:
+
+```powershell
+docker stop fa23-bai-037-jenkins-agent
+# Schedule a build in Jenkins; verify it is queued for the offline label.
+docker start fa23-bai-037-jenkins-agent
+```
+
+Wait for the Agent to reconnect and verify the queued build runs on it. Do not remove volumes
+with `docker compose down -v`.
+
+## Local report receiver
+
+Run the receiver on the Windows host, outside Docker, before starting pipeline builds:
 
 ```powershell
 python receiver.py
 ```
 
-Reports are automatically saved to `received/test-report.json` (configure an absolute `REPORT_OUTPUT` path to save elsewhere). The default loopback endpoint is http://127.0.0.1:9000/reports. Run `python scripts/send_report.py` after tests to verify delivery, using the same token if authentication is enabled. Delivery retries and fails visibly if the receiver is unavailable. The newest report atomically replaces the previous report.
+It listens on `0.0.0.0:5001`, accepts `POST /report`, and atomically saves the newest JSON to
+`received/test-report.json`. The Jenkins Agent sends to
+`http://host.docker.internal:5001/report`. The legacy `/reports` route is also retained for
+Midterm compatibility. Optional authentication can be enabled by setting `REPORT_TOKEN` in
+the receiver process and configuring the matching Jenkins environment secret.
 
-## GitHub repository and CI setup
+## Jenkins pipeline job
 
-1. The repository is connected. To commit and push changes from this folder:
+Create a **Pipeline** job named `fa23-bai-037-assignment-pipeline` and configure:
 
-   ```powershell
-   git add .
-   git commit -m "Implement DevOps lab portal and test reporting"
-   git push -u origin main
-   ```
+1. **Pipeline definition:** Pipeline script from SCM.
+2. **SCM:** Git; repository `https://github.com/MahaIshaq04/devops-lab-mid.git`.
+3. **Branch:** `*/main`.
+4. **Script path:** `Jenkinsfile`.
+5. **Build Triggers:** Poll SCM, schedule `H/2 * * * *` (no public webhook/tunnel is assumed).
 
-2. In repository **Settings → Actions → Runners → New self-hosted runner**, select your operating system. Download and configure the runner in a separate directory using GitHub's generated commands. Add the custom label `lab-mid` during configuration, then start the runner (`.\run.cmd` on Windows). Ensure `python` is on the runner's PATH. Use a trusted repository: a self-hosted runner executes repository code on your computer.
-3. The receiver binds to localhost. Optional authentication: set `REPORT_TOKEN` in the receiver environment and add the matching repository Actions secret `REPORT_TOKEN`. Optionally set Actions variable `REPORT_RECEIVER_URL` to your endpoint; when omitted it defaults to the loopback URL above. Keep the receiver and runner running on the same computer, with the receiver outside the runner checkout directory.
-4. Push a change. The workflow checks out that exact pushed revision and runs its tests. Report delivery and report artifact steps use `always()` so they also execute after test failures. A report delivery error fails the job. GitHub-hosted runner localhost is not your computer; this project deliberately uses a local self-hosted runner for tests.
+The root `Jenkinsfile` polls the GitHub repository every two minutes and uses the Agent label.
+Stages: Checkout, Environment Check, Install Dependencies, Test, Generate Report, Archive
+Artifacts, and Send Report. A failed test marks the build `FAILURE`, while later stages still
+generate, archive, and send the actual JSON test report. The optional
+`INJECT_VALIDATION_DEFECT` build parameter changes only the checked-out Agent workspace and is
+provided for a controlled fail/pass demonstration; the next clean checkout restores the
+committed source. Do not use the parameter for normal builds.
 
-## Required passing → failing → corrected demonstration
+**Current local setup:** the assignment files are intentionally uncommitted and unpushed, as
+requested. The live Jenkins job therefore uses an inline copy of the current root `Jenkinsfile`
+and explicitly checks out `main` from the repository URL above; its SCM polling trigger is
+configured and verified. After publishing these local project changes yourself, switch the job
+to **Pipeline script from SCM** with the repository URL, branch `*/main`, and script path
+`Jenkinsfile` so Jenkins loads the file directly from GitHub.
 
-1. With receiver and runner active, push the initial implementation. Open Actions and verify success; show `received/test-report.json` with the matching GitHub SHA/run ID. Preserve it outside the checkout and capture a screenshot of Actions and the file.
-2. Introduce a defect in `app.py`: change `url.scheme in ('http', 'https')` to `url.scheme in ('ftp',)`. Commit and push. The valid-submission test must fail. Show the failed Actions run and automatically updated local JSON containing the failure message. Preserve this report and screenshot too.
-3. Restore `url.scheme in ('http', 'https')`, commit and push. Show the passing run and the new local JSON with the corrected commit identifier. Preserve report and screenshot.
+Reports include individual test results and counts plus repository, revision, job name, build
+number, Agent name, build URL, workspace, timestamp, and final status. Jenkins artifacts are
+available from each build's **Artifacts** page.
 
-## Submission checklist and completion status
+## Passing, failing, corrected demonstration
 
-- Portal, required tests, CI configuration and local report receiver: supplied.
-- GitHub repository URL: https://github.com/MahaIshaq04/devops-lab-mid
-- Completed GitHub demonstration: see the run links and automatically received reports below.
+Run a normal build and record its number/result. For the controlled failure demonstration, run
+the same job with `INJECT_VALIDATION_DEFECT` enabled. Verify the valid-submission test fails, the
+build becomes `FAILURE`, and that build's report is both archived in Jenkins and delivered to
+`received/test-report.json`. Run the job again with the parameter disabled; verify tests pass,
+the source checkout is corrected, and the updated report is archived and received.
 
-The local runner is registered as `Maha-LabMid` with label `lab-mid`. All three required GitHub demonstrations completed, and each report was automatically delivered to the local receiver. Optional bonus deployment and email are outside this minimal implementation.
+This parameter-based demonstration does not push a defect to GitHub. Assignment instructions
+that require pushing separate passing/failing/corrected revisions require the student to perform
+those pushes; no changes are pushed by this project setup.
 
-## Completed demonstration evidence
+## Troubleshooting
 
-| Demonstration | GitHub Actions run | Actual received report | Result |
-| --- | --- | --- | --- |
-| Passing | [42604085717](https://github.com/MahaIshaq04/devops-lab-mid/actions/runs/42604085717) | [passing.json](evidence/passing.json) | 3 passed, 0 failed |
-| Deliberate defect | [42604980012](https://github.com/MahaIshaq04/devops-lab-mid/actions/runs/42604980012) | [failing.json](evidence/failing.json) | 2 passed, 1 failed |
-| Corrected | [42605166064](https://github.com/MahaIshaq04/devops-lab-mid/actions/runs/42605166064) | [corrected.json](evidence/corrected.json) | 3 passed, 0 failed |
+- **Agent offline:** check `docker compose ps`, `docker logs fa23-bai-037-jenkins-agent`, and
+  Jenkins **Manage Jenkins → Nodes**. Confirm the node is `fa23-bai-037-linux`, SSH host is
+  `fa23-bai-037-jenkins-agent`, port is 22, and the configured SSH credential matches the Agent
+  public key. Preserve the existing Jenkins home/workspace volumes.
+- **Job waits in queue:** ensure the Agent is online with one executor and the job label matches
+  `fa23-bai-037-linux`. The Controller is intentionally configured with zero executors.
+- **No report received:** start `python receiver.py` on the host first, check Windows firewall
+  access, and confirm the Agent can reach `host.docker.internal:5001`.
+- **Docker Desktop unavailable:** start Docker Desktop and verify `docker info` before
+  `docker compose up`.
+- **Pipeline script unavailable from GitHub:** make sure `Jenkinsfile` is present on the
+  configured remote branch and the Jenkinsfile script path is exactly `Jenkinsfile`.
 
-These evidence copies were preserved after verifying automatic HTTP delivery to `received/test-report.json`; no artifact download or manual copying was used to deliver the reports to the receiver. Each report identifies its actual tested commit and run.
+## Evidence to capture
 
-For another demonstration, keep both background processes running. After a restart, start `python receiver.py` and run `actions-runner\run.cmd` from its directory.
+Capture screenshots from your own running setup:
+
+1. `docker compose ps` showing separate Controller, Agent, and portal containers.
+2. Jenkins **Manage Jenkins → Nodes** showing Controller with 0 executors and the online
+   `fa23-bai-037-linux` Agent with 1 executor.
+3. Docker volume list and `docker stats` for Controller and Agent.
+4. Pipeline console showing the job, build number, Agent name, and workspace.
+5. Agent workspace contents and the Jenkins build history.
+6. Successful build, failed build, and corrected successful build.
+7. Archived `test-report.json` for each demonstration.
+8. Local `received/test-report.json` showing the final report; preserve earlier failure evidence
+   separately before it is replaced by the next run.
+9. Agent stopped, build visibly queued, and the same queued build executing after Agent restart.
+
+The report file is overwritten atomically on every delivery. Copy each required report to an
+evidence location before starting the next demonstration.

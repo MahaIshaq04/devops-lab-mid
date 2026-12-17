@@ -1,0 +1,77 @@
+name: fa23-bai-037
+
+services:
+  controller:
+    build:
+      context: ./jenkins/controller
+    container_name: fa23-bai-037-jenkins-controller
+    restart: unless-stopped
+    env_file:
+      - ${USERPROFILE}/.jenkins-secrets/jenkins-admin.env
+    secrets:
+      - source: fa23-bai-037-agent-key
+        target: fa23-bai-037-agent-key
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - fa23-bai-037-jenkins-home:/var/jenkins_home
+    cpus: 2
+    mem_limit: 2g
+    mem_reservation: 512m
+    networks:
+      - fa23-bai-037-jenkins-network
+
+  agent:
+    build:
+      context: ./jenkins/agent
+    container_name: fa23-bai-037-jenkins-agent
+    restart: unless-stopped
+    depends_on:
+      - controller
+    environment:
+      JENKINS_AGENT_SSH_PUBKEY: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA7Id4kvrzI8rQCxrInjG03Tl7bEFta4V54R8CPmdwDW fa23-bai-037-jenkins-agent"
+    volumes:
+      - fa23-bai-037-agent-workspace:/home/jenkins/agent
+    cpus: 1
+    mem_limit: 1g
+    mem_reservation: 256m
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - fa23-bai-037-jenkins-network
+
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fa23-bai-037-portal
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - fa23-bai-037-portal-data:/app/data
+    cpus: 0.5
+    mem_limit: 256m
+    mem_reservation: 64m
+    networks:
+      - fa23-bai-037-jenkins-network
+
+volumes:
+  fa23-bai-037-jenkins-home:
+    name: fa23-bai-037-jenkins-home
+    external: true
+  fa23-bai-037-agent-workspace:
+    name: fa23-bai-037-agent-workspace
+    external: true
+  fa23-bai-037-portal-data:
+    name: fa23-bai-037-portal-data
+    external: true
+
+secrets:
+  fa23-bai-037-agent-key:
+    file: ${USERPROFILE}/.jenkins-secrets/fa23-bai-037-agent-key
+
+networks:
+  fa23-bai-037-jenkins-network:
+    name: fa23-bai-037-jenkins-network

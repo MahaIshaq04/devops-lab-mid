@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 *.db
 .env
+/secrets/
 received/
 test-report.json
 .venv/

@@ -1,0 +1,39 @@
+jenkins:
+  numExecutors: 0
+  nodes:
+    - permanent:
+        name: "fa23-bai-037-linux"
+        labelString: "fa23-bai-037-linux linux"
+        numExecutors: 1
+        remoteFS: "/home/jenkins/agent"
+        mode: EXCLUSIVE
+        launcher:
+          ssh:
+            host: "fa23-bai-037-jenkins-agent"
+            port: 22
+            credentialsId: "fa23-bai-037-agent-key"
+            sshHostKeyVerificationStrategy:
+              nonVerifyingKeyVerificationStrategy: {}
+        retentionStrategy: "always"
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - basicSSHUserPrivateKey:
+              scope: SYSTEM
+              id: "fa23-bai-037-agent-key"
+              username: "jenkins"
+              description: "fa23-bai-037 Jenkins agent SSH key"
+              privateKeySource:
+                fileOnMaster:
+                  privateKeyFile: /run/secrets/fa23-bai-037-agent-key

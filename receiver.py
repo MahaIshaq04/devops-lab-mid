@@ -9,7 +9,7 @@ from pathlib import Path
 def make_handler(output, token):
     class Receiver(BaseHTTPRequestHandler):
         def do_POST(self):
-            if self.path != '/reports':
+            if self.path not in ('/report', '/reports'):
                 self.send_error(404)
                 return
             if token and not hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + token):
@@ -40,6 +40,6 @@ def make_handler(output, token):
 
 if __name__ == '__main__':
     output = Path(os.getenv('REPORT_OUTPUT', 'received/test-report.json')).resolve()
-    server = ThreadingHTTPServer(('127.0.0.1', int(os.getenv('RECEIVER_PORT', '9000'))), make_handler(output, os.getenv('REPORT_TOKEN', '')))
-    print(f'Receiver: http://127.0.0.1:{server.server_port}/reports -> {output}', flush=True)
+    server = ThreadingHTTPServer((os.getenv('RECEIVER_HOST', '0.0.0.0'), int(os.getenv('RECEIVER_PORT', '5001'))), make_handler(output, os.getenv('REPORT_TOKEN', '')))
+    print(f'Receiver: http://0.0.0.0:{server.server_port}/report -> {output}', flush=True)
     server.serve_forever()

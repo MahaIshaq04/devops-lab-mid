@@ -1,0 +1,35 @@
+{
+  "repository": "MahaIshaq04/devops-lab-mid",
+  "branch": "main",
+  "commit_sha": "4e2e2e7d2acc81849b1d147838116b422701abf3",
+  "pipeline_run_id": "4",
+  "run_attempt": "1",
+  "execution_timestamp": "2026-12-16T18:54:49.851819+00:00",
+  "tests": [
+    {
+      "name": "tests.test_portal.PortalTests.test_invalid_url_is_rejected_and_not_saved",
+      "result": "passed",
+      "failure_message": null
+    },
+    {
+      "name": "tests.test_portal.PortalTests.test_missing_registration_is_rejected",
+      "result": "passed",
+      "failure_message": null
+    },
+    {
+      "name": "tests.test_portal.PortalTests.test_valid_submission_is_saved_and_listed",
+      "result": "failed",
+      "failure_message": "Traceback (most recent call last):\n  File \"/home/jenkins/agent/workspace/fa23-bai-037-assignment-pipeline/tests/test_portal.py\", line 42, in test_valid_submission_is_saved_and_listed\n    self.assertEqual(status, 201)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\nAssertionError: 400 != 201\n"
+    }
+  ],
+  "total": 3,
+  "passed": 2,
+  "failed": 1,
+  "skipped": 0,
+  "overall_status": "failed",
+  "job_name": "fa23-bai-037-assignment-pipeline",
+  "build_number": "4",
+  "agent_name": "fa23-bai-037-linux",
+  "build_url": "http://localhost:8080/job/fa23-bai-037-assignment-pipeline/4/",
+  "workspace": "/home/jenkins/agent/workspace/fa23-bai-037-assignment-pipeline"
+}
