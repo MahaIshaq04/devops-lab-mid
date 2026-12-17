@@ -118,7 +118,8 @@ committed source. Do not use the parameter for normal builds.
 has been configured. Separate revisions have been used to demonstrate a passing build, a real
 URL-validation defect and failed build, and the corrected passing build. Jenkins build 9 received
 a report with 2 passed and 1 failed test; Jenkins build 10 received a corrected report with 3
-passed tests.
+passed tests. Jenkins build 11 confirmed that a build submitted while the Agent was stopped
+executed successfully after the Agent was restarted.
 
 Reports include individual test results and counts plus repository, revision, job name, build
 number, Agent name, build URL, workspace, timestamp, and final status. Jenkins artifacts are

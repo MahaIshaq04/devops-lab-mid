@@ -1,0 +1,20 @@
+﻿Docker Compose State - 2026-12-17T12:16:39.0816871+05:00
+NAME                              IMAGE                     COMMAND                  SERVICE      CREATED        STATUS          PORTS
+fa23-bai-037-jenkins-agent        fa23-bai-037-agent        "setup-sshd"             agent        13 hours ago   Up 2 minutes    22/tcp
+fa23-bai-037-jenkins-controller   fa23-bai-037-controller   "/usr/bin/tini -- /u…"   controller   13 hours ago   Up 15 minutes   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, 0.0.0.0:50000->50000/tcp, [::]:50000->50000/tcp
+fa23-bai-037-portal               fa23-bai-037-portal       "python app.py"          portal       13 hours ago   Up 15 minutes   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+
+Docker Resource Usage
+CONTAINER ID   NAME                              CPU %     MEM USAGE / LIMIT   MEM %     NET I/O           BLOCK I/O        PIDS
+2c3986794fc3   fa23-bai-037-jenkins-controller   0.56%     889.2MiB / 2GiB     43.42%    8.77MB / 7.05MB   194MB / 21.6MB   71
+6f50218ded42   fa23-bai-037-jenkins-agent        0.59%     181.4MiB / 1GiB     17.72%    3.06MB / 4.12MB   4.1kB / 344kB    46
+39d0942a5de5   fa23-bai-037-portal               0.01%     15.73MiB / 256MiB   6.14%     2.74kB / 745B     23.9MB / 0B      1
+
+Docker Volumes
+DRIVER    VOLUME NAME
+local     fa23-bai-037-agent-workspace
+local     fa23-bai-037-jenkins-home
+local     fa23-bai-037-portal-data
+local     fa23-bai-037_fa23-bai-037-agent-workspace
+local     fa23-bai-037_fa23-bai-037-jenkins-home
+local     fa23-bai-037_fa23-bai-037-portal-data
